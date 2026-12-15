@@ -1,0 +1,40 @@
+// =====================================================================
+// Power BI measures for the credit-risk dashboard
+// Table name assumed: scored_loans   (Get Data > Text/CSV > powerbi/scored_loans.csv)
+// Create each item below with: Modeling > New measure (or New column where marked)
+// =====================================================================
+
+Loans = COUNTROWS(scored_loans)
+
+Defaults = SUM(scored_loans[is_default])
+
+Default Rate = DIVIDE([Defaults], [Loans])
+
+Total Exposure = SUM(scored_loans[amount])
+
+Defaulted Exposure =
+CALCULATE(SUM(scored_loans[amount]), scored_loans[is_default] = 1)
+
+Exposure Default Rate = DIVIDE([Defaulted Exposure], [Total Exposure])
+
+Avg Loan = AVERAGE(scored_loans[amount])
+
+Avg Predicted PD = AVERAGE(scored_loans[predicted_pd])
+
+// Portfolio-wide default rate, ignoring any slicer or visual filter
+Portfolio Default Rate =
+CALCULATE([Default Rate], ALL(scored_loans))
+
+// Positive = riskier than the whole portfolio (use for conditional formatting)
+Default Rate vs Portfolio = [Default Rate] - [Portfolio Default Rate]
+
+High Risk Share of Exposure =
+DIVIDE(
+    CALCULATE([Total Exposure], scored_loans[risk_band] = "High"),
+    [Total Exposure]
+)
+
+// ---- Calculated column (Modeling > New column): fixes Low / Medium / High sort order
+// After creating it: select risk_band > Column tools > Sort by column > risk_band_order
+risk_band_order =
+SWITCH(scored_loans[risk_band], "Low", 1, "Medium", 2, "High", 3, 9)
